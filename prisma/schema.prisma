@@ -1,0 +1,65 @@
+// ============================================
+// Figurinhas Copa - Schema do Banco de Dados
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING      // Aguardando pagamento
+  PAID         // Pagamento confirmado
+  GENERATING   // Gerando figurinha
+  COMPLETED    // Figurinha gerada e enviada
+  FAILED       // Falha na geração
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  
+  // Dados do cliente
+  playerName      String
+  email           String
+  shirtNumber     Int
+  country         String
+  position        String?
+  
+  // Arquivos
+  photoUrl        String      // Foto enviada pelo cliente
+  photoPath       String?     // Caminho local da foto
+  
+  // Status e controle
+  status          OrderStatus @default(PENDING)
+  errorMessage    String?
+  retryCount      Int         @default(0)
+  maxRetries      Int         @default(3)
+  
+  // Integração Cakto
+  caktoPaymentId  String?     @unique
+  caktoCheckoutUrl String?
+  
+  // Arquivos gerados
+  stickerPath     String?     // Caminho da figurinha gerada
+  stickerUrl      String?     // URL da figurinha gerada
+  pdfSinglePath   String?     // PDF com uma figurinha
+  pdfMultiplePath String?     // PDF com múltiplas figurinhas (A4)
+  
+  // Controle de envio
+  emailSent       Boolean     @default(false)
+  emailSentAt     DateTime?
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  paidAt          DateTime?
+  completedAt     DateTime?
+
+  @@index([email])
+  @@index([status])
+  @@index([caktoPaymentId])
+}
